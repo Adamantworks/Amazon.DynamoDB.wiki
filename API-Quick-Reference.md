@@ -11,9 +11,10 @@ An instance of `IDynamoDBRegion` represents a single region in an account.
 
 **Properties**
 
-	TimeSpan WaitStatusPollingInterval { get; set; } // determines how frequently to poll for status changes when waiting on status change of tables loaded from this region.
+	// determines how frequently to poll for status changes when waiting on status change of tables loaded from this region
+	TimeSpan WaitStatusPollingInterval { get; set; } 
 
-**Manipulate tables**
+**Manipulate Tables**
 
 	region.ListTables(); // returns table names
 	region.ListTablesWithPrefix(tableNamePrefix); // returns table names
@@ -23,6 +24,7 @@ An instance of `IDynamoDBRegion` represents a single region in an account.
 	region.DeleteTable(tableName);
 
 **Batches**
+
 Batches are objects used to enroll operations in a batch and need to be completed.  For more information read [[Batch Operations]]
 
 	region.BeginBatchGet();
@@ -59,8 +61,10 @@ An instance of `ITable` represents a table in a given region.  Table objects con
 	table.ConsistentIf(consistentRead).Get(<key>);
 	table.ConsistentIf(consistentRead).BatchGet(keys);
 	table.ConsistentIf(consistentRead).BatchGetJoin(items, keySelector, resultSelector); // joins up already loaded items by doing a batch get
+	//TODO .With(projection)
 
 **Put**
+
 In DynamoDB, a put operation will add the item to the collection, replacing any existing item with the same key.
 
 	table.Put(item, returnOldItem?);
@@ -69,6 +73,7 @@ In DynamoDB, a put operation will add the item to the collection, replacing any 
 	table.If(condition, values?).TryPut(item); // returns false if the condition is false
 
 **Insert**
+
 An insert is a put with a condition that there is not an existing item with the same key.
 
 	table.Insert(item); // throws InsertFailedException if an item with the key already exists
@@ -90,8 +95,11 @@ An insert is a put with a condition that there is not an existing item with the 
 
 	table.Query(<key>).Reverse().LimitTo(limit?).ExclusiveStartKey(lastKey).AllKeys();
 	table.Consistent.Query(<key>)...;
+	// TODO rest of Query items
 
 **Scan**
+
+	// TODO Scan options
 
 **Misc Operations**
 
