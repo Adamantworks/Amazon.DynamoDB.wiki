@@ -55,13 +55,13 @@ An instance of `ITable` represents a table in a given region.  Table objects con
 	table.Get(<key>);
 	table.BatchGet(keys);
 	table.BatchGetJoin(items, keySelector, resultSelector);  // joins up already loaded items by doing a batch get
-	table.Consistent.Get(<key>);
+
+*Additional Get Options:*
+
+Any of the above get operations can be combined with the following options.  A projection expression can be specified by prefixing the call with `.With(projection)`.  A consistent get can be done by prefixing with `.Consistent` or `.ConsistentIf(consistentRead)` allowing the consistency to be dynamic on a boolean expression.  Note that in a consistent batch get join, only the read is of the joined items is consistent.  The original items were read in an independent operation.  To illustrate here are several of the many possibilities:
+
 	table.Consistent.BatchGet(keys);
-	table.Consistent.BatchGetJoin(items, keySelector, resultSelector); // joins up already loaded items by doing a batch get
-	table.ConsistentIf(consistentRead).Get(<key>);
-	table.ConsistentIf(consistentRead).BatchGet(keys);
-	table.ConsistentIf(consistentRead).BatchGetJoin(items, keySelector, resultSelector); // joins up already loaded items by doing a batch get
-	//TODO .With(projection)
+	table.With(projection).ConsistentIf(consistentRead).Get(<key>);
 
 **Put**
 
