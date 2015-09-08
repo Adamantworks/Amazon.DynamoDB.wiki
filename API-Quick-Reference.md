@@ -31,7 +31,7 @@ Batches are objects used to enroll operations in a batch and need to be complete
 	region.BeginBatchWrite();
 
 ## Table
-An instance of `ITable` represents a table in a given region.  Table objects contain information about the table schema.  Consquently, to create a table requires a describe table operation.  It is recommened you avoid calling `LoadTable()` more than necassary and cache instances of `ITable`.  Many table methods require that a key be specified.  In each of these cases, there are a number of ways to pass the hash and range key values.  For more information read [[Item Keys]].
+An instance of `ITable` represents a table in a given region.  Table objects contain information about the table schema.  Consequently, to create a table requires a describe table operation.  It is recommended you avoid calling `LoadTable()` more than necessary and cache instances of `ITable`.  Many table methods require that a key be specified.  In each of these cases, there are a number of ways to pass the hash and range key values.  These parameters are indicated with `<key>`.  For more information read [[Item Keys]].
 
 **Construction**
 
@@ -50,60 +50,106 @@ An instance of `ITable` represents a table in a given region.  Table objects con
 	CollectionStatus Status { get; }
 	IProvisionedThroughputInfo ProvisionedThroughput { get; }
 
-**Get**
-
-	table.Get(<key>);
-	table.BatchGet(keys);
-	table.BatchGetJoin(items, keySelector, resultSelector);  // joins up already loaded items by doing a batch get
-
-*Additional Get Options:*
-
-Any of the above get operations can be combined with the following options.  A projection expression can be specified by prefixing the call with `.With(projection)`.  A consistent get can be done by prefixing with `.Consistent` or `.ConsistentIf(consistentRead)` allowing the consistency to be dynamic on a boolean expression.  Note that in a consistent batch get join, only the read is of the joined items is consistent.  The original items were read in an independent operation.  To illustrate here are several of the many possibilities:
-
-	table.Consistent.BatchGet(keys);
-	table.With(projection).ConsistentIf(consistentRead).Get(<key>);
-
-**Put**
-
-In DynamoDB, a put operation will add the item to the collection, replacing any existing item with the same key.
-
-	table.Put(item, returnOldItem?);
-	table.Put(batch, item);
-	table.If(condition, values?).Put(item, returnOldItem?); // throws ConditionalCheckFailedException if the condition is false
-	table.If(condition, values?).TryPut(item); // returns false if the condition is false
-
-**Insert**
-
-An insert is a put with a condition that there is not an existing item with the same key.
-
-	table.Insert(item); // throws InsertFailedException if an item with the key already exists
-	table.TryInsert(item); // returns false if an item with the key already exists
-
-**Update**
-
-	table.ForKey(<key>).Update(update, values?, returnValue?);
-	table.ForKey(<key>).If(condition, values?).Update(update, values?, returnValue?);
-
-**Delete**
-
-	table.ForKey(<key>).Delete(returnOldItem?);
-	table.ForKey(<key>).If(condition, values?).Delete(returnOldItem?); // throws ConditionalCheckFailedException if the condition is false
-	table.ForKey(<key>).If(condition, values?).TryDelete(); // returns false if the condition is false
-	table.Delete(batch, <key>);
-
-**Query**
-
-	table.Query(<key>).Reverse().LimitTo(limit?).ExclusiveStartKey(lastKey).AllKeys();
-	table.Consistent.Query(<key>)...;
-	// TODO rest of Query items
-
-**Scan**
-
-	// TODO Scan options
-
 **Misc Operations**
 
 	table.UpdateTable(provisionedThroughput?, indexProvisionedThroughputs?); // modify provisioned throughput
 	table.Reload(); // reloads table schema and status
 	table.WaitUntilNot(status, timeout?); // blocking wait for a table to leave a trainsient status
 	table.GetKey(item); // given an item of the table, get the item key
+
+###Read Operations
+
+**Get**
+
+	table.Get(<key>);
+	table.BatchGet(keys);
+	table.BatchGetJoin(items, keySelector, resultSelector);  // joins up already loaded items by doing a batch get
+
+**Query**
+
+Query operations are specified with a fluent syntax allowing the specification of various options.  They begin with a call to `Query(...)` or `QueryCount(...)` and end with a method indicating which range key values to select for the given hash key.  The option methods in between are option and can be combined.  Queries come in two forms.  Standard queries that return an `IEnumerable<DynamoDBItem>` and paged queries that return a special page object providing the last key.  Paged queries do not support the `LimitTo` and `ExclusiveStartKey` options because they are specified through the paging mechanism.  The paging API is recommended over the direct use of `LimitTo` and `ExclusiveStartKey`.
+
+	table.Query(hashKey, converter?, filter?).AllKeys();
+	table.Query(hashKey, converter?, filter?).RangeKeyEquals(rangeKey, converter?);
+	table.Query(hashKey, converter?, filter?).RangeKeyBeginsWith(rangeKey, converter?);
+	table.Query(hashKey, converter?, filter?).RangeKeyLessThan(rangeKey, converter?);
+	table.Query(hashKey, converter?, filter?).RangeKeyLessThanOrEqualTo(rangeKey, converter?);
+	table.Query(hashKey, converter?, filter?).RangeKeyGreaterThanOrEqualToAsync(rangeKey, converter?);
+	table.Query(hashKey, converter?, filter?).RangeKeyGreaterThanOrEqualTo(rangeKey, converter?);
+	table.Query(hashKey, converter?, filter?).RangeKeyBetween(startInclusive, endExclusive, converter?);
+	table.QueryCount(hashKey, converter?, filter?).AllKeys();
+	table.QueryCount(hashKey, converter?, filter?).RangeKeyEquals(rangeKey, converter?);
+	table.QueryCount(hashKey, converter?, filter?).RangeKeyBeginsWith(rangeKey, converter?);
+	table.QueryCount(hashKey, converter?, filter?).RangeKeyLessThan(rangeKey, converter?);
+	table.QueryCount(hashKey, converter?, filter?).RangeKeyLessThanOrEqualTo(rangeKey, converter?);
+	table.QueryCount(hashKey, converter?, filter?).RangeKeyGreaterThanOrEqualToAsync(rangeKey, converter?);
+	table.QueryCount(hashKey, converter?, filter?).RangeKeyGreaterThanOrEqualTo(rangeKey, converter?);
+	table.QueryCount(hashKey, converter?, filter?).RangeKeyBetween(startInclusive, endExclusive, converter?);
+	
+	// Paged (applies to any range key condition)
+	table.Query(null).Paged(pageSize, exclusiveStartKey?).AllKeys(); // returns a page
+	
+	// Other Options (applies to any range key condition)
+	table.Query(hashKey, converter?, filter?).Reverse().AllKeys();
+	table.Query(hashKey, converter?, filter?).LimitTo(limit).ExclusiveStartKey(lastKey).AllKeys();
+
+**Scan**
+
+Scan operations are specified with a fluent syntax allowing the specification of various options.  Scan operations can be paged.  A scan can also be run in segments to distribute reads across the table or index either across boxes or in parallel from a single box. 
+
+	table.Scan(filter?, values?).All();
+	table.Scan(filter?, values?).InParallel(); // returns results out of order
+	table.Scan(filter?, values?).Segment(segment, totalSegments);
+	table.ScanCount(filter?, values?).All();
+	table.ScanCount(filter?, values?).InParallel();
+	table.ScanCount(filter?, values?).Segment(segment, totalSegments);
+	
+	// Paged
+	table.Scan(filter?, values?).Paged(pageSize, exclusiveStartKey?).All();
+	table.Scan(filter?, values?).Paged(pageSize, exclusiveStartKey?).Segment(segment, totalSegments);
+	
+	// Other Options (applies to any kind of scan)
+	table.Scan(filter?, values?).LimitTo(limit).ExclusiveStartKey(lastKey).All();
+
+*Read Options*
+
+Any of the above read operations (get, query and scan) can be combined with the following options.  A projection expression can be specified by prefixing the call with `.Select(projection).From`.  A consistent read can be done by prefixing with `.Consistent` or `.ConsistentIf(consistentRead)` allowing the consistency to be dynamic on a boolean expression.  Note that in a consistent batch get join, only the read of the joined items is consistent.  The original items were read in an independent operation.  To illustrate here are several of the many possibilities:
+
+	table.Consistent.BatchGet(keys);
+	table.Select(projection)From.ConsistentIf(consistentRead).Get(<key>);
+	
+###Write Operations
+
+**Put**
+
+In DynamoDB, a put operation will add the item to the collection, replacing any existing item with the same key.
+
+	table.Put(item, returnOldItem?);
+	table.Put(batch, item); // enroll the put in the batch
+
+**Insert**
+
+An insert is not a built in DynamoDB operation.  Rather it is a put with a condition that there is not an existing item with the same key.  Because of this implicit condition, adding another condition with `.If(...)` is not supported (see Write Options below).
+
+	table.Insert(item); // throws InsertFailedException if an item with the key already exists
+	table.TryInsert(item); // returns false if an item with the key already exists
+
+**Update**
+
+	table.Update(update, values?, returnValue?).OnItem(<key>);
+
+**Delete**
+
+	table.Delete(returnOldItem?).Item(<key>);
+	table.Delete(batch, <key>); // API unstable, changes planned
+	
+**Write Options**
+
+Most of the above write operations can have an added conditional expression by prefixing with `.If(condition, values?)`.  Insert operations do not support this because they are actually puts with an implicit condition that the item not already exist.  Batch operations also do no support conditional write.  When the the condition is not satisfied, the operation throws `ConditionalCheckFailedException`.  Alternatively, you can use the `Try*` methods which return a boolean to indicate whether the condition was satisfied.  However, the try methods do not allow you to return item data from the operation.
+
+	table.If(condition, values?).Put(item, returnOldItem?); // throws ConditionalCheckFailedException if the condition is false
+	table.If(condition, values?).TryPut(item); // returns false if the condition is false
+	table.If(condition, values?).Update(update, values?, returnValue?).OnItem(<key>); // throws ConditionalCheckFailedException if the condition is false
+	table.If(condition, values?).TryUpdate(update, values?).OnItem(<key>); // returns false if the condition is false
+	table.If(condition, values?).Delete(returnOldItem?).Item(<key>); // throws ConditionalCheckFailedException if the condition is false
+	table.If(condition, values?).TryDelete().Item(<key>); // returns false if the condition is false
