@@ -116,7 +116,7 @@ Scan operations are specified with a fluent syntax allowing the specification of
 Any of the above read operations (get, query and scan) can be combined with the following options.  A projection expression can be specified by prefixing the call with `.Select(projection).From`.  A consistent read can be done by prefixing with `.Consistent` or `.ConsistentIf(consistentRead)` allowing the consistency to be dynamic on a boolean expression.  Note that in a consistent batch get join, only the read of the joined items is consistent.  The original items were read in an independent operation.  To illustrate here are several of the many possibilities:
 
 	table.Consistent.BatchGet(keys);
-	table.Select(projection)From.ConsistentIf(consistentRead).Get(<key>);
+	table.Select(projection).From.ConsistentIf(consistentRead).Get(<key>);
 	
 ###Write Operations
 
