@@ -141,7 +141,7 @@ An insert is not a built in DynamoDB operation.  Rather it is a put with a condi
 #### Delete
 
 	table.Delete(returnOldItem?).Item(<key>);
-	table.Delete(batch, <key>); // API unstable, changes planned
+	table.Delete(batch).Item(<key>);
 	
 #### Write Options
 
